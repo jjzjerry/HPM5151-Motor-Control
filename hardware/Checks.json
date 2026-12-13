@@ -1,0 +1,24 @@
+{
+  "KiCad": "10.0.4",
+  "schematic_sheets": 4,
+  "element_count": 152,
+  "DNP": [
+    "R54"
+  ],
+  "component_pin_records": 544,
+  "active_nets": 109,
+  "not_connected_pins": 12,
+  "jst_side_entry_headers": 13,
+  "jst_top_entry_headers": 2,
+  "jst_gh_1_25mm": 15,
+  "surface_mount_connectors": 18,
+  "electrical_through_hole_pads": 0,
+  "NPTH_count": 6,
+  "unrouted_connections": 437,
+  "DRC_except_unrouted": 0,
+  "schematic_parity_differences": 0,
+  "ERC": 0,
+  "tracks": 0,
+  "vias": 0,
+  "zones": 0
+}

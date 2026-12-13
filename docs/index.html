@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HPM5151 · 主控板引脚查询</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f0e25;color:#f3f3ff;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1220px;margin:auto;padding:3vw}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(22px,3vw,34px);margin:0}a,strong,output{color:#65efff}
+p{color:#bab9da;font-size:14px}aside{font:600 14px monospace;color:#ffadc9}nav{margin:22px 0}
+input,select,button{color:inherit;font:inherit;border:1px solid #565481;border-radius:7px;padding:9px 12px;background:#211f40;max-width:100%}
+input{flex:1;min-width:180px}button,select{cursor:pointer}button:hover,button:focus-visible{border-color:#65efff}
+section{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:start}
+figure{position:relative;margin:0}img{width:100%;display:block;border-radius:9px}
+i{position:absolute;transform:translate(-50%,-50%);width:1.6%;aspect-ratio:1;background:#ff377c;box-shadow:0 0 0 1.5px white,0 0 0 3px #15152b;border-radius:100%;pointer-events:none}
+i.active{width:3%;z-index:1;background:#35f6ff;box-shadow:0 0 0 2px #171322,0 0 0 4px #35f6ff}
+#list{overflow:auto;max-height:62vh}#list button{width:100%;display:grid;grid-template-columns:85px 1fr;text-align:left;margin-bottom:7px;gap:1px 6px}
+button[aria-pressed=true]{background:#332857;border-color:#65efff}small{color:#c5bfdf;grid-column:2}b{overflow-wrap:anywhere}
+#detail{min-height:55px;margin-top:15px}output{font-family:monospace}
+@media(max-width:780px){main{padding:20px 14px}section{display:block}nav{gap:7px;margin:14px 0}input{flex-basis:100%}#list{max-height:47vh}#detail{font-size:14px}input,button,select{padding:7px}}
+</style>
+<main>
+<header><h1>HPM5151 · 主控板引脚查询</h1><aside>REV C-GH　/　布局评审 · 未布线</aside></header>
+<p>按位号或网络名搜索，点击结果定位焊盘。正面视图以板框左上角为原点，向右为 X 正方向，向下为 Y 正方向。坐标单位为 mm。</p>
+<nav>
+<input type="search" aria-label="搜索引脚" placeholder="搜索 J2、SPI1_MOSI、PA13 或 TP11">
+<select aria-label="选择器件"><option value="">全部器件</option></select>
+<button id="clear">重置</button><output aria-live="polite"></output>
+</nav>
+<section><div><figure><img src="HPM5151_Top.png" alt="主控板正面，左侧为 USB-C"></figure>
+<div id="detail" aria-live="polite"></div>
+<p>红点表示匹配的焊盘，青色表示选中项。J5 与 J8 的 1 脚方向相反。USB-C 的部分焊盘坐标重合，请同时核对引脚编号。</p>
+<p><a href="HPM5151_Schematic.pdf">原理图 PDF</a>　<a href="https://github.com/jjzjerry/HPM5151-Motor-Control">KiCad 工程</a></p>
+</div><div id="list"></div></section>
+</main>
+<script>
+const pins=[["J1", "USB4110-GF-A", "A1", "GND", "信号地", "7.355", "16.8"],
+["J1", "USB4110-GF-A", "A4", "+5V_USB", "USB 输入 5 V", "7.355", "17.6"],
+["J1", "USB4110-GF-A", "A5", "CC1", "R11 · Rd", "7.355", "18.75"],
+["J1", "USB4110-GF-A", "A6", "USB_DP", "USB_DP · U1.56", "7.355", "19.75"],
+["J1", "USB4110-GF-A", "A7", "USB_DM", "USB_DM · U1.57", "7.355", "20.25"],
+["J1", "USB4110-GF-A", "A8", "NC", "留空", "7.355", "21.25"],
+["J1", "USB4110-GF-A", "A9", "+5V_USB", "USB 输入 5 V", "7.355", "22.4"],
+["J1", "USB4110-GF-A", "A12", "GND", "信号地", "7.355", "23.2"],
+["J1", "USB4110-GF-A", "B1", "GND", "信号地", "7.355", "23.2"],
+["J1", "USB4110-GF-A", "B4", "+5V_USB", "USB 输入 5 V", "7.355", "22.4"],
+["J1", "USB4110-GF-A", "B5", "CC2", "R12 · Rd", "7.355", "21.75"],
+["J1", "USB4110-GF-A", "B6", "USB_DP", "USB_DP · U1.56", "7.355", "20.75"],
+["J1", "USB4110-GF-A", "B7", "USB_DM", "USB_DM · U1.57", "7.355", "19.25"],
+["J1", "USB4110-GF-A", "B8", "NC", "留空", "7.355", "18.25"],
+["J1", "USB4110-GF-A", "B9", "+5V_USB", "USB 输入 5 V", "7.355", "17.6"],
+["J1", "USB4110-GF-A", "B12", "GND", "信号地", "7.355", "16.8"],
+["J1", "USB4110-GF-A", "SH (1)", "GND", "固定焊脚接信号地", "6.78", "14.89"],
+["J1", "USB4110-GF-A", "SH (2)", "GND", "固定焊脚接信号地", "2.85", "14.89"],
+["J1", "USB4110-GF-A", "SH (3)", "GND", "固定焊脚接信号地", "6.78", "25.11"],
+["J1", "USB4110-GF-A", "SH (4)", "GND", "固定焊脚接信号地", "2.85", "25.11"],
+["J2", "ENC 1", "1", "+3V3", "数字 3.3 V", "16.7", "4.95"],
+["J2", "ENC 1", "2", "SPI1_CSN", "PA11 · U1.4", "15.45", "4.95"],
+["J2", "ENC 1", "3", "SPI1_SCK", "PA10 · U1.5", "14.2", "4.95"],
+["J2", "ENC 1", "4", "SPI1_MISO", "PA12 · U1.2", "12.95", "4.95"],
+["J2", "ENC 1", "5", "SPI1_MOSI", "PA13 · U1.1", "11.7", "4.95"],
+["J2", "ENC 1", "6", "GND", "信号地", "10.45", "4.95"],
+["J2", "ENC 1", "7", "NTC1", "PC15 · U1.39", "9.2", "4.95"],
+["J2", "ENC 1", "MP (1)", "GND", "固定焊脚接信号地", "18.55", "1.75"],
+["J2", "ENC 1", "MP (2)", "GND", "固定焊脚接信号地", "7.35", "1.75"],
+["J3", "ENC 2", "1", "+3V3", "数字 3.3 V", "9.2", "35.05"],
+["J3", "ENC 2", "2", "SPI2_CSN", "PB11 · U1.52", "10.45", "35.05"],
+["J3", "ENC 2", "3", "SPI2_SCK", "PB09 · U1.50", "11.7", "35.05"],
+["J3", "ENC 2", "4", "SPI2_MISO", "PB10 · U1.51", "12.95", "35.05"],
+["J3", "ENC 2", "5", "SPI2_MOSI", "PB12 · U1.53", "14.2", "35.05"],
+["J3", "ENC 2", "6", "GND", "信号地", "15.45", "35.05"],
+["J3", "ENC 2", "7", "NTC2", "PC07 · U1.30", "16.7", "35.05"],
+["J3", "ENC 2", "MP (1)", "GND", "固定焊脚接信号地", "7.35", "38.25"],
+["J3", "ENC 2", "MP (2)", "GND", "固定焊脚接信号地", "18.55", "38.25"],
+["J4", "JTAG", "1", "+3V3", "数字 3.3 V", "31.475", "4.95"],
+["J4", "JTAG", "2", "JTMS", "PA07 · U1.61", "30.225", "4.95"],
+["J4", "JTAG", "3", "GND", "信号地", "28.975", "4.95"],
+["J4", "JTAG", "4", "JTCK", "PA06 · U1.62", "27.725", "4.95"],
+["J4", "JTAG", "5", "JTDI", "PA05 · U1.63", "26.475", "4.95"],
+["J4", "JTAG", "6", "JTDO", "PA04 · U1.64", "25.225", "4.95"],
+["J4", "JTAG", "7", "RESET_N", "RESETN · U1.18", "23.975", "4.95"],
+["J4", "JTAG", "8", "JTRST", "PA08 · U1.7", "22.725", "4.95"],
+["J4", "JTAG", "MP (1)", "GND", "固定焊脚接信号地", "33.325", "1.75"],
+["J4", "JTAG", "MP (2)", "GND", "固定焊脚接信号地", "20.875", "1.75"],
+["J5", "UART 0", "1", "+3V3", "数字 3.3 V", "3.455", "11.75"],
+["J5", "UART 0", "2", "U0_TX", "PA00 · U1.12", "4.705", "11.75"],
+["J5", "UART 0", "3", "U0_RX", "PA01 · U1.11", "5.955", "11.75"],
+["J5", "UART 0", "4", "GND", "信号地", "7.205", "11.75"],
+["J5", "UART 0", "MP (1)", "GND", "固定焊脚接信号地", "1.605", "8.4"],
+["J5", "UART 0", "MP (2)", "GND", "固定焊脚接信号地", "9.055", "8.4"],
+["J6", "CAN", "1", "GND", "信号地", "75.05", "11.57"],
+["J6", "CAN", "2", "CAN_L", "U7.6 · MCAN0", "75.05", "10.32"],
+["J6", "CAN", "3", "CAN_H", "U7.7 · MCAN0", "75.05", "9.07"],
+["J6", "CAN", "MP (1)", "GND", "固定焊脚接信号地", "78.25", "13.42"],
+["J6", "CAN", "MP (2)", "GND", "固定焊脚接信号地", "78.25", "7.22"],
+["J7", "I2C / STAT", "1", "+3V3", "数字 3.3 V", "63.3", "35.05"],
+["J7", "I2C / STAT", "2", "I2C_SCL", "PB07 · U1.47", "64.55", "35.05"],
+["J7", "I2C / STAT", "3", "I2C_SDA", "PB06 · U1.46", "65.8", "35.05"],
+["J7", "I2C / STAT", "4", "GND", "信号地", "67.05", "35.05"],
+["J7", "I2C / STAT", "5", "STAT_USER", "PA24 → R60", "68.3", "35.05"],
+["J7", "I2C / STAT", "6", "STAT_SRC", "U3.8 → R61", "69.55", "35.05"],
+["J7", "I2C / STAT", "7", "GND", "信号地", "70.8", "35.05"],
+["J7", "I2C / STAT", "MP (1)", "GND", "固定焊脚接信号地", "61.45", "38.25"],
+["J7", "I2C / STAT", "MP (2)", "GND", "固定焊脚接信号地", "72.65", "38.25"],
+["J8", "UART 3", "1", "+3V3", "数字 3.3 V", "7.205", "28.25"],
+["J8", "UART 3", "2", "U3_TX", "PY00 · U1.16", "5.955", "28.25"],
+["J8", "UART 3", "3", "U3_RX", "PY01 · U1.15", "4.705", "28.25"],
+["J8", "UART 3", "4", "GND", "信号地", "3.455", "28.25"],
+["J8", "UART 3", "MP (1)", "GND", "固定焊脚接信号地", "9.055", "31.6"],
+["J8", "UART 3", "MP (2)", "GND", "固定焊脚接信号地", "1.605", "31.6"],
+["J9", "CURRENT H", "1", "MON_HIA", "PC11 · U1.35 · 2.2 kΩ", "47.5", "4.95"],
+["J9", "CURRENT H", "2", "GND", "信号地", "46.25", "4.95"],
+["J9", "CURRENT H", "3", "MON_HIB", "PC12 · U1.36 · 2.2 kΩ", "45.0", "4.95"],
+["J9", "CURRENT H", "4", "GND", "信号地", "43.75", "4.95"],
+["J9", "CURRENT H", "5", "MON_HIC", "PC04 · U1.27 · 2.2 kΩ", "42.5", "4.95"],
+["J9", "CURRENT H", "6", "GND", "信号地", "41.25", "4.95"],
+["J9", "CURRENT H", "7", "MON_HIBUS", "PC06 · U1.29 · 2.2 kΩ", "40.0", "4.95"],
+["J9", "CURRENT H", "8", "GND", "信号地", "38.75", "4.95"],
+["J9", "CURRENT H", "9", "AGND", "底板模拟地", "37.5", "4.95"],
+["J9", "CURRENT H", "MP (1)", "GND", "固定焊脚接信号地", "49.35", "1.75"],
+["J9", "CURRENT H", "MP (2)", "GND", "固定焊脚接信号地", "35.65", "1.75"],
+["J10", "PHASE", "1", "MON_VA", "PC14 · U1.38 · 2.2 kΩ", "57.275", "4.95"],
+["J10", "PHASE", "2", "MON_VB", "PC00 · U1.23 · 2.2 kΩ", "56.025", "4.95"],
+["J10", "PHASE", "3", "MON_VC", "PC02 · U1.25 · 2.2 kΩ", "54.775", "4.95"],
+["J10", "PHASE", "4", "GND", "信号地", "53.525", "4.95"],
+["J10", "PHASE", "MP (1)", "GND", "固定焊脚接信号地", "59.125", "1.75"],
+["J10", "PHASE", "MP (2)", "GND", "固定焊脚接信号地", "51.675", "1.75"],
+["J11", "PWM MON", "1", "MON_AH", "PB00 · U1.40 → U5 · 1 kΩ", "70.8", "4.95"],
+["J11", "PWM MON", "2", "MON_AL", "PB01 · U1.41 → U5 · 1 kΩ", "69.55", "4.95"],
+["J11", "PWM MON", "3", "MON_BH", "PB02 · U1.42 → U5 · 1 kΩ", "68.3", "4.95"],
+["J11", "PWM MON", "4", "MON_BL", "PB03 · U1.43 → U5 · 1 kΩ", "67.05", "4.95"],
+["J11", "PWM MON", "5", "MON_CH", "PB04 · U1.44 → U5 · 1 kΩ", "65.8", "4.95"],
+["J11", "PWM MON", "6", "MON_CL", "PB05 · U1.45 → U5 · 1 kΩ", "64.55", "4.95"],
+["J11", "PWM MON", "7", "GND", "信号地", "63.3", "4.95"],
+["J11", "PWM MON", "MP (1)", "GND", "固定焊脚接信号地", "72.65", "1.75"],
+["J11", "PWM MON", "MP (2)", "GND", "固定焊脚接信号地", "61.45", "1.75"],
+["J12", "INHIBIT", "1", "GND", "信号地", "75.05", "21.875"],
+["J12", "INHIBIT", "2", "RUN_REQ", "R18 → U6.2", "75.05", "20.625"],
+["J12", "INHIBIT", "3", "DRV_OK", "PA09 · U1.6", "75.05", "19.375"],
+["J12", "INHIBIT", "4", "RESET_N", "RESETN · U1.18", "75.05", "18.125"],
+["J12", "INHIBIT", "MP (1)", "GND", "固定焊脚接信号地", "78.25", "23.725"],
+["J12", "INHIBIT", "MP (2)", "GND", "固定焊脚接信号地", "78.25", "16.275"],
+["J13", "CAN LINK", "1", "GND", "信号地", "75.05", "30.93"],
+["J13", "CAN LINK", "2", "CAN_L", "U7.6 · MCAN0", "75.05", "29.68"],
+["J13", "CAN LINK", "3", "CAN_H", "U7.7 · MCAN0", "75.05", "28.43"],
+["J13", "CAN LINK", "MP (1)", "GND", "固定焊脚接信号地", "78.25", "32.78"],
+["J13", "CAN LINK", "MP (2)", "GND", "固定焊脚接信号地", "78.25", "26.58"],
+["J14", "CURRENT L", "1", "MON_LIA", "PC10 · U1.34 · 2.2 kΩ", "37.5", "35.05"],
+["J14", "CURRENT L", "2", "GND", "信号地", "38.75", "35.05"],
+["J14", "CURRENT L", "3", "MON_LIB", "PC03 · U1.26 · 2.2 kΩ", "40.0", "35.05"],
+["J14", "CURRENT L", "4", "GND", "信号地", "41.25", "35.05"],
+["J14", "CURRENT L", "5", "MON_LIC", "PC05 · U1.28 · 2.2 kΩ", "42.5", "35.05"],
+["J14", "CURRENT L", "6", "GND", "信号地", "43.75", "35.05"],
+["J14", "CURRENT L", "7", "MON_LIBUS", "PC09 · U1.33 · 2.2 kΩ", "45.0", "35.05"],
+["J14", "CURRENT L", "8", "GND", "信号地", "46.25", "35.05"],
+["J14", "CURRENT L", "9", "AGND", "底板模拟地", "47.5", "35.05"],
+["J14", "CURRENT L", "MP (1)", "GND", "固定焊脚接信号地", "35.65", "38.25"],
+["J14", "CURRENT L", "MP (2)", "GND", "固定焊脚接信号地", "49.35", "38.25"],
+["J15", "TEMP", "1", "MON_NTC1", "PC15 · U1.39 · 2.2 kΩ", "22.725", "35.05"],
+["J15", "TEMP", "2", "GND", "信号地", "23.975", "35.05"],
+["J15", "TEMP", "3", "MON_NTC2", "PC07 · U1.30 · 2.2 kΩ", "25.225", "35.05"],
+["J15", "TEMP", "4", "GND", "信号地", "26.475", "35.05"],
+["J15", "TEMP", "5", "MON_NTC3", "PC08 · U1.31 · 2.2 kΩ", "27.725", "35.05"],
+["J15", "TEMP", "6", "GND", "信号地", "28.975", "35.05"],
+["J15", "TEMP", "7", "+3V3", "数字 3.3 V", "30.225", "35.05"],
+["J15", "TEMP", "8", "GND", "信号地", "31.475", "35.05"],
+["J15", "TEMP", "MP (1)", "GND", "固定焊脚接信号地", "20.875", "38.25"],
+["J15", "TEMP", "MP (2)", "GND", "固定焊脚接信号地", "33.325", "38.25"],
+["J16", "BUS / COM", "1", "MON_COM", "PC01 · U1.24 · 2.2 kΩ", "53.525", "35.05"],
+["J16", "BUS / COM", "2", "GND", "信号地", "54.775", "35.05"],
+["J16", "BUS / COM", "3", "MON_VBUS", "PC13 · U1.37 · 2.2 kΩ", "56.025", "35.05"],
+["J16", "BUS / COM", "4", "GND", "信号地", "57.275", "35.05"],
+["J16", "BUS / COM", "MP (1)", "GND", "固定焊脚接信号地", "51.675", "38.25"],
+["J16", "BUS / COM", "MP (2)", "GND", "固定焊脚接信号地", "59.125", "38.25"],
+["TP1", "MUX_ST", "1", "MUX_ST", "U3.8 · 源选择状态", "19.26", "17.1"],
+["TP2", "PGND-", "1", "PGND-", "分流器负端", "18.42", "31.0"],
+["TP3", "GND", "1", "GND", "信号地", "20.93", "31.0"],
+["TP4", "+3V3", "1", "+3V3", "数字 3.3 V", "25.8", "17.1"],
+["TP5", "+5V_DRV", "1", "+5V_DRV", "驱动 5 V", "23.44", "31.0"],
+["TP6", "+5V_SYS", "1", "+5V_SYS", "切换后 5 V", "25.95", "31.0"],
+["TP7", "+3V3A", "1", "+3V3A", "滤波 3.3 V", "28.46", "31.0"],
+["TP8", "GND", "1", "GND", "信号地", "28.4", "17.1"],
+["TP9", "BOOT1", "1", "BOOT1", "PA03 · U1.9", "26.1", "10.0"],
+["TP10", "GND", "1", "GND", "信号地", "62.44", "25.38"],
+["TP11", "PWM_OE_N", "1", "PWM_OE_N", "U6.4 → U5.1 / .19", "62.44", "14.62"],
+["U1", "PA13", "1", "SPI1_MOSI", "SPI0_MOSI / ALT5", "36.125", "16.8"],
+["U1", "PA12", "2", "SPI1_MISO", "SPI0_MISO / ALT5", "36.125", "17.2"],
+["U1", "VDD_SOC", "3", "VDD_SOC", "电源 / 地", "36.125", "17.6"],
+["U1", "PA11", "4", "SPI1_CSN", "SPI0_CS_0 / ALT5", "36.125", "18.0"],
+["U1", "PA10", "5", "SPI1_SCK", "SPI0_SCLK / ALT5", "36.125", "18.4"],
+["U1", "PA09", "6", "DRV_OK", "GPIO_A_09 / ALT0", "36.125", "18.8"],
+["U1", "PA08", "7", "JTRST", "JTAG_TRST / ALT24", "36.125", "19.2"],
+["U1", "VIO_B00", "8", "+3V3", "电源 / 地", "36.125", "19.6"],
+["U1", "PA03", "9", "BOOT1", "GPIO_A_03 / ALT0", "36.125", "20.0"],
+["U1", "PA02", "10", "BOOT0", "GPIO_A_02 / ALT0", "36.125", "20.4"],
+["U1", "PA01", "11", "U0_RX", "UART0_RXD / ALT2", "36.125", "20.8"],
+["U1", "PA00", "12", "U0_TX", "UART0_TXD / ALT2", "36.125", "21.2"],
+["U1", "VPMCCAP", "13", "VPMCCAP", "电源 / 地", "36.125", "21.6"],
+["U1", "VPMC", "14", "+3V3", "电源 / 地", "36.125", "22.0"],
+["U1", "PY01", "15", "U3_RX", "UART3_RXD / ALT2", "36.125", "22.4"],
+["U1", "PY00", "16", "U3_TX", "UART3_TXD / ALT2", "36.125", "22.8"],
+["U1", "PY07", "17", "USB_SENSE", "GPIO_Y_07 / ALT0", "36.125", "23.2"],
+["U1", "RESETN", "18", "RESET_N", "RESETN", "36.8", "23.875"],
+["U1", "VREFH", "19", "+3V3A", "电源 / 地", "37.2", "23.875"],
+["U1", "VANA", "20", "+3V3A", "电源 / 地", "37.6", "23.875"],
+["U1", "VREFL", "21", "GND", "电源 / 地", "38.0", "23.875"],
+["U1", "VSSA", "22", "GND", "电源 / 地", "38.4", "23.875"],
+["U1", "PC00", "23", "VB", "ADC0/1.IN07", "38.8", "23.875"],
+["U1", "PC01", "24", "COM", "ADC0/1.IN06", "39.2", "23.875"],
+["U1", "PC02", "25", "VC", "ADC0/1.IN05", "39.6", "23.875"],
+["U1", "PC03", "26", "LIB", "ADC0/1.IN04", "40.0", "23.875"],
+["U1", "PC04", "27", "HIC", "ADC0/1.IN03", "40.4", "23.875"],
+["U1", "PC05", "28", "LIC", "ADC0/1.IN02", "40.8", "23.875"],
+["U1", "PC06", "29", "HIBUS", "ADC0/1.IN01", "41.2", "23.875"],
+["U1", "PC07", "30", "NTC2", "ADC0/1.IN15", "41.6", "23.875"],
+["U1", "PC08", "31", "NTC3", "ADC2/3.IN07", "42.0", "23.875"],
+["U1", "VIO_B03", "32", "+3V3", "电源 / 地", "42.4", "23.875"],
+["U1", "PC09", "33", "LIBUS", "ADC2/3.IN06", "42.8", "23.875"],
+["U1", "PC10", "34", "LIA", "ADC2/3.IN05", "43.2", "23.875"],
+["U1", "PC11", "35", "HIA", "ADC2/3.IN04", "43.875", "23.2"],
+["U1", "PC12", "36", "HIB", "ADC2/3.IN03", "43.875", "22.8"],
+["U1", "PC13", "37", "VBUS", "ADC2/3.IN02", "43.875", "22.4"],
+["U1", "PC14", "38", "VA", "ADC2/3.IN01", "43.875", "22.0"],
+["U1", "PC15", "39", "NTC1", "ADC2/3.IN15", "43.875", "21.6"],
+["U1", "PB00", "40", "MCU_AH", "PWM2_P_0 / ALT16", "43.875", "21.2"],
+["U1", "PB01", "41", "MCU_AL", "PWM2_P_1 / ALT16", "43.875", "20.8"],
+["U1", "PB02", "42", "MCU_BH", "PWM2_P_2 / ALT16", "43.875", "20.4"],
+["U1", "PB03", "43", "MCU_BL", "PWM2_P_3 / ALT16", "43.875", "20.0"],
+["U1", "PB04", "44", "MCU_CH", "PWM2_P_4 / ALT16", "43.875", "19.6"],
+["U1", "PB05", "45", "MCU_CL", "PWM2_P_5 / ALT16", "43.875", "19.2"],
+["U1", "PB06", "46", "I2C_SDA", "I2C1_SDA / ALT4", "43.875", "18.8"],
+["U1", "PB07", "47", "I2C_SCL", "I2C1_SCL / ALT4", "43.875", "18.4"],
+["U1", "VIO_B02", "48", "+3V3", "电源 / 地", "43.875", "18.0"],
+["U1", "PB08", "49", "PWM_ARM", "GPIO_B_08 / ALT0", "43.875", "17.6"],
+["U1", "PB09", "50", "SPI2_SCK", "SPI3_SCLK / ALT5", "43.875", "17.2"],
+["U1", "PB10", "51", "SPI2_MISO", "SPI3_MISO / ALT5", "43.875", "16.8"],
+["U1", "PB11", "52", "SPI2_CSN", "SPI3_CS_0 / ALT5", "43.2", "16.125"],
+["U1", "PB12", "53", "SPI2_MOSI", "SPI3_MOSI / ALT5", "42.8", "16.125"],
+["U1", "VDD_SOC", "54", "VDD_SOC", "电源 / 地", "42.4", "16.125"],
+["U1", "VPLLVUSB", "55", "+3V3", "电源 / 地", "42.0", "16.125"],
+["U1", "USB_DP", "56", "USB_DP", "USB0 D+", "41.6", "16.125"],
+["U1", "USB_DM", "57", "USB_DM", "USB0 D−", "41.2", "16.125"],
+["U1", "XTALO", "58", "X_OUT", "XTALO / PB23", "40.8", "16.125"],
+["U1", "XTALI", "59", "X_IN", "XTALI / PB22", "40.4", "16.125"],
+["U1", "VIO_B01", "60", "+3V3", "电源 / 地", "40.0", "16.125"],
+["U1", "PA07", "61", "JTMS", "JTAG_TMS / ALT24", "39.6", "16.125"],
+["U1", "PA06", "62", "JTCK", "JTAG_TCK / ALT24", "39.2", "16.125"],
+["U1", "PA05", "63", "JTDI", "JTAG_TDI / ALT24", "38.8", "16.125"],
+["U1", "PA04", "64", "JTDO", "JTAG_TDO / ALT24", "38.4", "16.125"],
+["U1", "VDD_SOC", "65", "VDD_SOC", "电源 / 地", "38.0", "16.125"],
+["U1", "PA24", "66", "LED_IO", "GPIO_A_24 / ALT0", "37.6", "16.125"],
+["U1", "PA15", "67", "CAN_TX", "MCAN0_TXD / ALT7", "37.2", "16.125"],
+["U1", "PA14", "68", "CAN_RX", "MCAN0_RXD / ALT7", "36.8", "16.125"],
+["U1", "EP", "69", "GND", "电源 / 地", "40.0", "20.0"]]
+const get=s=>document.querySelector(s)
+const search=get('input'), select=get('select'), list=get('#list'), board=get('figure')
+for(const id of new Set(pins.map(p=>p[0])))select.add(new Option(id,id))
+function update(){
+  list.replaceChildren()
+  board.querySelectorAll('i').forEach(pin=>pin.remove())
+  const q=search.value.trim().toUpperCase()
+  const matches=pins.filter(p=>(!select.value||select.value===p[0])&&
+    (/^(?:J|TP|U)\d+$/.test(q)?p[0]===q:(p.slice(0,5).join(' ')+' '+p[0]+'.'+p[2]).toUpperCase().includes(q)))
+  get('output').textContent=matches.length+' 项'
+  get('#detail').textContent=matches.length?'':'没有匹配的焊盘，请尝试其他网络名或重置。'
+  for(const [id,name,pin,net,info,x,y] of matches){
+    const dot=document.createElement('i')
+    dot.style.left=(61+36*x)/29.96+'%'
+    dot.style.top=(56+36*y)/15.51+'%'
+    board.append(dot)
+    const row=document.createElement('button')
+    for(const [tag,text] of [['strong',id+'.'+pin],['b',net],['small',name+' · '+info]]){
+      const el=document.createElement(tag)
+      el.textContent=text
+      row.append(el)
+    }
+    row.setAttribute('aria-pressed','false')
+    row.onclick=()=>{
+      get('i.active')?.classList.remove('active')
+      get('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+      row.setAttribute('aria-pressed','true')
+      dot.classList.add('active')
+      get('#detail').textContent=id+'.'+pin+'　'+net+'　·　'+info+'　(X '+x+', Y '+y+')'
+    }
+    list.append(row)
+  }
+  list.scrollTop=0
+  list.firstElementChild?.click()
+}
+search.oninput=select.onchange=update
+get('#clear').onclick=()=>{search.value=select.value='';update();search.focus()}
+update()
+</script>
+</html>

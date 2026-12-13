@@ -1,0 +1,4 @@
+(fp_lib_table
+(version 7)
+(lib (name "AxControl") (type "KiCad") (uri "${KIPRJMOD}/AxControl.pretty") (options "") (descr "HPM5151 control"))
+)

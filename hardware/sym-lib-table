@@ -1,0 +1,4 @@
+(sym_lib_table
+(version 7)
+(lib (name "AxControl") (type "KiCad") (uri "${KIPRJMOD}/AxControl.kicad_sym") (options "") (descr "HPM5151 control"))
+)
